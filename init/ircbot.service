@@ -1,0 +1,69 @@
+[Unit]
+
+Description=An irc bot that fetches titles and descriptions from URLs
+
+After=network-online.target
+Wants=network-online.target
+
+
+[Service]
+
+Type=simple
+User=ircbot
+Group=ircbot
+ExecStart=/usr/local/bin/ircbot
+Restart=on-failure
+RestartSec=60s
+
+# output goes to systemd-journald; view logs with journalctl -u ircbot
+StandardOutput=journal
+StandardError=journal
+
+# mount the entire filesystem hierarchy as read-only (except /dev, /proc, /sys)
+ProtectSystem=strict
+
+# prevent access to /home
+ProtectHome=yes
+
+# ensure /tmp is isolated from other processes
+PrivateTmp=yes
+
+# make /var/tmp isolated
+PrivateUsers=yes
+
+# deny access to physical devices
+PrivateDevices=yes
+
+# deny loading kernel modules
+ProtectKernelModules=yes
+
+# deny tuning kernel variables
+ProtectKernelTunables=yes
+
+# deny access to control groups
+ProtectControlGroups=yes
+
+# prevent the process from gaining new privileges (no setuid)
+NoNewPrivileges=yes
+
+# drop all capabilities (since we don't bind to ports < 1024 or need root)
+CapabilityBoundingSet=
+
+# prevents creating new network namespaces
+RestrictNamespaces=yes
+
+# only allow IP networking (IPv4/IPv6) and unix sockets (for logging)
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# only allow system calls required for standard system services
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+
+# prevent memory mapping that is writable and executable
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+
+
+[Install]
+
+WantedBy=multi-user.target

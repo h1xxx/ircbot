@@ -1,0 +1,89 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if ! command -v dpkg-deb > /dev/null; then
+  echo "error: dpkg-deb is required."
+  exit 1
+fi
+
+prog='ircbot'
+ver='0.01'
+arch=$(dpkg --print-architecture)
+pkg_name="${prog}_${ver}-1_${arch}"
+build_root="build/pkg/${pkg_name}"
+
+echo "Building package: ${pkg_name}..."
+
+make clean
+make VERSION="${ver}" build
+make DESTDIR="${build_root}" PREFIX=/usr VERSION="${ver}" install
+
+mkdir -p "${build_root}/DEBIAN"
+
+# generate control file
+cat <<EOF > "${build_root}/DEBIAN/control"
+Package: ${prog}
+Version: ${ver}
+Section: net
+Priority: optional
+Maintainer: h1x <h1x@linuxconsole.net>
+Depends: libc6, systemd
+Architecture: ${arch}
+Homepage: https://codeberg.org/h1x1337/ircbot
+Description: An irc bot that fetches titles and descriptions from URLs.
+EOF
+
+# generate post-install script to setup user and permissions
+cat <<EOF > "${build_root}/DEBIAN/postinst"
+#!/bin/sh
+set -e
+
+if [ "\$1" = "configure" ]; then
+  # create system user if missing
+  if ! getent passwd ${prog} > /dev/null; then
+    echo "Creating system user: ${prog}"
+    useradd -r -s /bin/false -d /nonexistent ${prog}
+  fi
+
+  # create config directory with secured permissions
+  if [ ! -d /etc/${prog} ]; then
+    mkdir -p /etc/${prog}
+  fi
+  
+  # set permissions
+  # systemd service also enforces this, but we set it here for initial setup
+  chown root:${prog} /etc/${prog}
+  chmod 750 /etc/${prog}
+
+  # reload systemd to recognize new service
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+  fi
+fi
+EOF
+chmod 755 "${build_root}/DEBIAN/postinst"
+
+# generate pre-remove script to stop the service
+cat <<EOF > "${build_root}/DEBIAN/prerm"
+#!/bin/sh
+set -e
+
+if [ "\$1" = "remove" ]; then
+  if [ -d /run/systemd/system ]; then
+    systemctl stop ${prog} || true
+    systemctl disable ${prog} || true
+  fi
+fi
+EOF
+chmod 755 "${build_root}/DEBIAN/prerm"
+
+# build the .deb
+dpkg-deb --root-owner-group --build "${build_root}"
+
+# cleanup
+mv "build/pkg/${pkg_name}.deb" "build/${pkg_name}.deb"
+rm -rf build/pkg
+echo "done building build/${pkg_name}.deb"
+
