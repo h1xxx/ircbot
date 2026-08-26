@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	Server = "linuxconsole.net:6697"
-	Channel = "#console"
+	Server = "example.com:6697"
+	Channel = "#channel6"
 	Nick    = "hal"
 )
 
