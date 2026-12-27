@@ -78,6 +78,19 @@ To log in to a registered account, set `auth`, `account` and `password`. Prefer
 
 Just start the service or execute the binary in build dir.
 
+The bot replies to URLs with their title and description.
+
+Say `s/old/new/` to correct your latest message containing `old`:
+
+```
+<alice> i like tee
+<alice> s/tee/tea/
+<hal> alice meant: i like tea
+```
+
+`old` is a [regular expression](https://pkg.go.dev/regexp/syntax). Add `g` after
+the last slash to replace all matches, `i` to ignore case. Write `/` as `\/`.
+
 
 ## Uninstall
 

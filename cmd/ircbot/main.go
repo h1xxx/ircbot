@@ -51,6 +51,8 @@ func main() {
 		disconnected <- true
 	})
 
+	history := &History{}
+
 	// Event: Listen for messages in the channel.
 	c.HandleFunc(client.PRIVMSG, func(conn *client.Conn, line *client.Line) {
 		// The channel or user the message was sent to.
@@ -62,6 +64,17 @@ func main() {
 		if !strings.HasPrefix(target, "#") {
 			return
 		}
+
+		// Correct an earlier message with s/old/new/.
+		sub := parseSubstitution(message)
+		if sub != nil {
+			text := history.correct(target, line.Nick, sub)
+			if text != "" {
+				conn.Privmsg(target, line.Nick+" meant: "+text)
+			}
+			return
+		}
+		history.add(target, line.Nick, message)
 
 		// Find all URLs in the message.
 		urls := urlRegex.FindAllString(message, -1)
@@ -152,9 +165,7 @@ func fetchURLInfo(urlStr string) string {
 
 	if description != "" {
 		// Truncate description to prevent IRC flooding.
-		if len(description) > 350 {
-			description = description[:347] + "..."
-		}
+		description = truncate(description, 350)
 		output += fmt.Sprintf(" | \x02[Desc]\x0F %s", description)
 	}
 
