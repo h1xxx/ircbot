@@ -14,9 +14,11 @@ import (
 )
 
 const (
-	Server = "example.com:6697"
-	Channel = "#channel6"
-	Nick    = "hal"
+	Server         = "example.com:6697"
+	Channel        = "#channel6"
+	Nick           = "hal"
+	Ident          = "linkbot"
+	ReconnectDelay = 30 * time.Second
 )
 
 // Regex to find URLs in a chat message.
@@ -26,7 +28,7 @@ func main() {
 	cfg := client.NewConfig(Nick)
 	cfg.Server = Server
 	cfg.NewNick = func(n string) string { return n + "_" }
-	cfg.Me.Ident = "linkbot"
+	cfg.Me.Ident = Ident
 	cfg.Me.Name = "Go URL Snatcher"
 
 	// Enable SSL for secure connections. Remove if using port 6667.
@@ -41,11 +43,11 @@ func main() {
 		conn.Join(Channel)
 	})
 
-	// Event: When disconnected, try to reconnect.
-	quit := make(chan bool)
+	// Event: When disconnected, wake up the reconnect loop.
+	disconnected := make(chan bool)
 	c.HandleFunc(client.DISCONNECTED, func(conn *client.Conn, line *client.Line) {
 		log.Println("Disconnected from server.")
-		quit <- true
+		disconnected <- true
 	})
 
 	// Event: Listen for messages in the channel.
@@ -75,14 +77,23 @@ func main() {
 		}
 	})
 
-	// Connect to the server.
-	err := c.Connect()
-	if err != nil {
-		log.Fatalf("Connection error: %s\n", err.Error())
-	}
+	// Stay connected: network outages and IP changes drop the connection.
+	for {
+		// The client overwrites these with what the server assigned, e.g.
+		// "hal_" if a dead session still holds the nick, or "~linkbot".
+		cfg.Me.Nick = Nick
+		cfg.Me.Ident = Ident
 
-	// Keep the program running until disconnected.
-	<-quit
+		err := c.Connect()
+		if err != nil {
+			log.Printf("Connection error: %s\n", err.Error())
+		} else {
+			<-disconnected
+		}
+
+		log.Printf("Reconnecting in %s.\n", ReconnectDelay)
+		time.Sleep(ReconnectDelay)
+	}
 }
 
 // fetchURLInfo downloads the HTML and extracts the Title and Description.
