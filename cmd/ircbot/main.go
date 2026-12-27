@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/tls"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"regexp"
@@ -96,11 +97,6 @@ func main() {
 
 // fetchURLInfo downloads the HTML and extracts the Title and Description.
 func fetchURLInfo(urlStr string) string {
-	// Use a custom HTTP client with a 5-second timeout (prevent bot hanging)
-	httpClient := &http.Client{
-		Timeout: 5 * time.Second,
-	}
-
 	req, err := http.NewRequest("GET", urlStr, nil)
 	if err != nil {
 		return ""
@@ -112,13 +108,20 @@ func fetchURLInfo(urlStr string) string {
 	req.Header.Set("User-Agent", "Twitterbot/1.0")
 
 	res, err := httpClient.Do(req)
-	if err != nil || res.StatusCode != 200 {
+	if err != nil {
+		log.Printf("Fetch error: %s\n", err.Error())
 		return ""
 	}
 	defer res.Body.Close()
 
-	// Parse the HTML document using goquery.
-	doc, err := goquery.NewDocumentFromReader(res.Body)
+	if res.StatusCode != 200 {
+		return ""
+	}
+
+	// Parse the HTML document using goquery. Titles are near the top, so a
+	// truncated page is still useful.
+	body := io.LimitReader(res.Body, MaxPageSize)
+	doc, err := goquery.NewDocumentFromReader(body)
 	if err != nil {
 		return ""
 	}
