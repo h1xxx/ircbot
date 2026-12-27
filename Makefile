@@ -4,6 +4,7 @@ BUILDDIR := build
 PREFIX   ?= /usr/local
 BINDIR   := $(DESTDIR)$(PREFIX)/bin
 SYSDDIR  := $(DESTDIR)$(PREFIX)/lib/systemd/system
+CONFDIR  := $(DESTDIR)/etc
 
 SRC      := $(shell find cmd/ -type f -name '*.go')
 
@@ -29,6 +30,9 @@ install: $(BUILDDIR)/$(PROG)
 	@install -v -d "$(SYSDDIR)"
 	@install -v -m 0644 init/ircbot.service "$(SYSDDIR)/"
 	@sed -i "s|\/usr\/local|$(PREFIX)|g" "$(SYSDDIR)/ircbot.service"
+	@install -v -d "$(CONFDIR)"
+	@test -e "$(CONFDIR)/$(PROG).conf" || \
+		install -v -m 0644 init/ircbot.conf "$(CONFDIR)/$(PROG).conf"
 	@echo "+ done."
 
 uninstall:

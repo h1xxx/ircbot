@@ -35,6 +35,9 @@ Homepage: https://codeberg.org/h1x1337/ircbot
 Description: An irc bot that fetches titles and descriptions from URLs.
 EOF
 
+# keep local config changes on package upgrades
+echo "/etc/${prog}.conf" > "${build_root}/DEBIAN/conffiles"
+
 # generate post-install script to setup user and permissions
 cat <<EOF > "${build_root}/DEBIAN/postinst"
 #!/bin/sh
@@ -46,16 +49,6 @@ if [ "\$1" = "configure" ]; then
     echo "Creating system user: ${prog}"
     useradd -r -s /bin/false -d /nonexistent ${prog}
   fi
-
-  # create config directory with secured permissions
-  if [ ! -d /etc/${prog} ]; then
-    mkdir -p /etc/${prog}
-  fi
-  
-  # set permissions
-  # systemd service also enforces this, but we set it here for initial setup
-  chown root:${prog} /etc/${prog}
-  chmod 750 /etc/${prog}
 
   # reload systemd to recognize new service
   if [ -d /run/systemd/system ]; then

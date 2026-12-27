@@ -13,34 +13,32 @@ import (
 	"github.com/fluffle/goirc/client"
 )
 
-const (
-	Server         = "example.com:6697"
-	Channel        = "#channel6"
-	Nick           = "hal"
-	Ident          = "linkbot"
-	ReconnectDelay = 30 * time.Second
-)
+const ConfigPath = "/etc/ircbot.conf"
 
 // Regex to find URLs in a chat message.
 var urlRegex = regexp.MustCompile(`(?i)\b(https?://[^\s]+)\b`)
 
 func main() {
-	cfg := client.NewConfig(Nick)
-	cfg.Server = Server
+	conf, err := loadConfig(ConfigPath)
+	if err != nil {
+		log.Fatalf("Config error: %s\n", err.Error())
+	}
+
+	cfg := client.NewConfig(conf.Nick)
+	cfg.Server = conf.Server
 	cfg.NewNick = func(n string) string { return n + "_" }
-	cfg.Me.Ident = Ident
+	cfg.Me.Ident = conf.Ident
 	cfg.Me.Name = "Go URL Snatcher"
 
-	// Enable SSL for secure connections. Remove if using port 6667.
-	cfg.SSL = true
+	cfg.SSL = conf.SSL
 	cfg.SSLConfig = &tls.Config{InsecureSkipVerify: true}
 
 	c := client.Client(cfg)
 
 	// Event: When connected, join the channel.
 	c.HandleFunc(client.CONNECTED, func(conn *client.Conn, line *client.Line) {
-		log.Println("Connected to server! Joining channel:", Channel)
-		conn.Join(Channel)
+		log.Println("Connected to server! Joining channel:", conf.Channel)
+		conn.Join(conf.Channel)
 	})
 
 	// Event: When disconnected, wake up the reconnect loop.
@@ -81,8 +79,8 @@ func main() {
 	for {
 		// The client overwrites these with what the server assigned, e.g.
 		// "hal_" if a dead session still holds the nick, or "~linkbot".
-		cfg.Me.Nick = Nick
-		cfg.Me.Ident = Ident
+		cfg.Me.Nick = conf.Nick
+		cfg.Me.Ident = conf.Ident
 
 		err := c.Connect()
 		if err != nil {
@@ -91,8 +89,8 @@ func main() {
 			<-disconnected
 		}
 
-		log.Printf("Reconnecting in %s.\n", ReconnectDelay)
-		time.Sleep(ReconnectDelay)
+		log.Printf("Reconnecting in %s.\n", conf.ReconnectDelay)
+		time.Sleep(conf.ReconnectDelay)
 	}
 }
 

@@ -53,7 +53,14 @@ EOF
 
 ## Configuration
 
-You gotta edit cmd/ircbot/main.go and recompile.
+Edit `/etc/ircbot.conf` and restart the service:
+
+```
+# systemctl restart ircbot
+```
+
+Installing creates the file from [init/ircbot.conf](init/ircbot.conf), unless it
+already exists. Uninstalling with make leaves it in place.
 
 
 ## Usage
