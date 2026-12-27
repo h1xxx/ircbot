@@ -25,19 +25,27 @@ func TestLoadConfig(t *testing.T) {
 				Channel:        "#chan",
 				Nick:           "bot",
 				Ident:          "linkbot",
+				Auth:           AuthNone,
+				Account:        "bot",
 				ReconnectDelay: 30 * time.Second,
 			},
 		},
 		{
 			name: "all keys, comments and spacing",
 			data: "# comment\n\n" + required +
-				"  ssl=false\r\nident =  me \nreconnect_delay = 5m",
+				"  ssl=false\r\nident =  me \nreconnect_delay = 5m\n" +
+				"ssl_verify = true\nauth = sasl\naccount = acc\n" +
+				"password = a=b #c",
 			want: Config{
 				Server:         "irc.test:6697",
 				SSL:            false,
+				SSLVerify:      true,
 				Channel:        "#chan",
 				Nick:           "bot",
 				Ident:          "me",
+				Auth:           AuthSASL,
+				Account:        "acc",
+				Password:       "a=b #c",
 				ReconnectDelay: 5 * time.Minute,
 			},
 		},
@@ -46,6 +54,8 @@ func TestLoadConfig(t *testing.T) {
 		{name: "no separator", data: required + "ssl", wantErr: true},
 		{name: "empty value", data: required + "ident =", wantErr: true},
 		{name: "unknown key", data: required + "foo = bar", wantErr: true},
+		{name: "bad auth", data: required + "auth = foo", wantErr: true},
+		{name: "no password", data: required + "auth = sasl", wantErr: true},
 		{name: "bad bool", data: required + "ssl = maybe", wantErr: true},
 		{
 			name:    "bad delay",
@@ -91,9 +101,9 @@ func TestLoadConfigMissingFile(t *testing.T) {
 	}
 }
 
-// The shipped config must always be loadable.
-func TestLoadConfigShipped(t *testing.T) {
-	_, err := loadConfig("../../init/ircbot.conf")
+// The example config must always be loadable.
+func TestLoadConfigExample(t *testing.T) {
+	_, err := loadConfig("../../init/ircbot.conf.example")
 	if err != nil {
 		t.Fatal(err)
 	}

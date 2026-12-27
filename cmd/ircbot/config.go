@@ -12,9 +12,13 @@ import (
 type Config struct {
 	Server         string
 	SSL            bool
+	SSLVerify      bool
 	Channel        string
 	Nick           string
 	Ident          string
+	Auth           string
+	Account        string
+	Password       string
 	ReconnectDelay time.Duration
 }
 
@@ -28,6 +32,7 @@ func loadConfig(path string) (*Config, error) {
 	cfg := &Config{
 		SSL:            true,
 		Ident:          "linkbot",
+		Auth:           AuthNone,
 		ReconnectDelay: 30 * time.Second,
 	}
 
@@ -53,6 +58,13 @@ func loadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf(
 			"%s: server, channel and nick are required", path)
 	}
+	if cfg.Auth != AuthNone && cfg.Password == "" {
+		return nil, fmt.Errorf(
+			"%s: auth = %s needs a password", path, cfg.Auth)
+	}
+	if cfg.Account == "" {
+		cfg.Account = cfg.Nick
+	}
 
 	return cfg, nil
 }
@@ -69,12 +81,23 @@ func (c *Config) set(key, value string) error {
 		c.Server = value
 	case "ssl":
 		c.SSL, err = strconv.ParseBool(value)
+	case "ssl_verify":
+		c.SSLVerify, err = strconv.ParseBool(value)
 	case "channel":
 		c.Channel = value
 	case "nick":
 		c.Nick = value
 	case "ident":
 		c.Ident = value
+	case "auth":
+		c.Auth = value
+		if value != AuthNone && value != AuthSASL && value != AuthNickServ {
+			err = fmt.Errorf("must be none, sasl or nickserv")
+		}
+	case "account":
+		c.Account = value
+	case "password":
+		c.Password = value
 	case "reconnect_delay":
 		c.ReconnectDelay, err = time.ParseDuration(value)
 		// Without a delay the bot would hammer the server.

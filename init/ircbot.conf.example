@@ -1,0 +1,30 @@
+# ircbot configuration example; copy to /etc/ircbot.conf
+#
+# Format: key = value. Lines starting with # are comments.
+
+# irc server, host:port
+server = example.com:6697
+
+# use TLS; set to false for plaintext ports such as 6667
+ssl = true
+
+# check the server certificate; recommended when logging in with a password,
+# but fails for servers with self-signed certificates
+ssl_verify = false
+
+# channel to join
+channel = #channel6
+
+nick = hal
+ident = linkbot
+
+# login method: none, sasl or nickserv
+# sasl logs in before joining, so it also works for registered-only channels
+auth = none
+
+# services account; defaults to nick
+#account = hal
+#password = secret
+
+# how long to wait before reconnecting, e.g. 30s, 5m
+reconnect_delay = 30s

@@ -53,14 +53,25 @@ EOF
 
 ## Configuration
 
-Edit `/etc/ircbot.conf` and restart the service:
+The bot reads `/etc/ircbot.conf`. It is private, so it is neither packaged nor
+installed. Create it from [the example](init/ircbot.conf.example), readable only
+by root and the bot:
+
+```
+# install -m 640 -o root -g ircbot init/ircbot.conf.example /etc/ircbot.conf
+```
+
+The example is also installed to `/usr/share/doc/ircbot` by the deb package, and
+to `/usr/local/share/doc/ircbot` by make.
+
+Edit the file, then restart the service:
 
 ```
 # systemctl restart ircbot
 ```
 
-Installing creates the file from [init/ircbot.conf](init/ircbot.conf), unless it
-already exists. Uninstalling with make leaves it in place.
+To log in to a registered account, set `auth`, `account` and `password`. Prefer
+`sasl` over `nickserv` if the network supports it, and set `ssl_verify = true`.
 
 
 ## Usage

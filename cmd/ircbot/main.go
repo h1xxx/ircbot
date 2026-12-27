@@ -1,7 +1,6 @@
 package main
 
 import (
-	"crypto/tls"
 	"fmt"
 	"io"
 	"log"
@@ -32,13 +31,16 @@ func main() {
 	cfg.Me.Name = "Go URL Snatcher"
 
 	cfg.SSL = conf.SSL
-	cfg.SSLConfig = &tls.Config{InsecureSkipVerify: true}
+	cfg.SSLConfig = newTLSConfig(conf)
+	cfg.Sasl = newSASLClient(conf)
 
 	c := client.Client(cfg)
+	addAuthHandlers(c, conf)
 
-	// Event: When connected, join the channel.
+	// Event: When connected, log in and join the channel.
 	c.HandleFunc(client.CONNECTED, func(conn *client.Conn, line *client.Line) {
 		log.Println("Connected to server! Joining channel:", conf.Channel)
+		login(conn, conf)
 		conn.Join(conf.Channel)
 	})
 
