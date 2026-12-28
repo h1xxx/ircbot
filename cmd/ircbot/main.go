@@ -36,6 +36,7 @@ func main() {
 
 	c := client.Client(cfg)
 	addAuthHandlers(c, conf)
+	addNickHandler(c, conf)
 
 	// Event: When connected, log in and join the channel.
 	c.HandleFunc(client.CONNECTED, func(conn *client.Conn, line *client.Line) {
